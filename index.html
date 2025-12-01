@@ -1,485 +1,453 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SRC Backtester - Librería de Backtesting Cuantitativo en Python</title>
-    <!-- Carga de Tailwind CSS CDN -->
+    <title>SRC Backtester Documentation: Quant Engine</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Estilo para la fuente Inter (por defecto en Tailwind) */
+        /* Base Dark Mode Setup - Inspired by TradingView/Quant Platforms */
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #f7f7f7;
+            background-color: #0F172A; /* Slate 900 - Deep dark background */
+            color: #E2E8F0; /* Slate 200 - Light text */
             line-height: 1.6;
         }
-        /* Estilos personalizados para los bloques de código */
+        /* Accent Color: Neon Cyan for data/action elements */
+        .accent-color { color: #22D3EE; } /* Cyan 400 */
+        .accent-bg { background-color: #22D3EE; } /* Cyan 400 */
+
+        /* Code Block Styling */
         .code-block {
-            background-color: #1e293b; /* slate-800 */
-            color: #f8fafc; /* slate-50 */
-            padding: 1.25rem;
-            border-radius: 0.5rem;
+            background-color: #1E293B; /* Slate 800 - Slightly lighter than body */
+            color: #94A3B8; /* Slate 400 - Code text */
+            padding: 1.5rem;
+            border-radius: 0.75rem;
             overflow-x: auto;
             font-family: 'Consolas', 'Monaco', monospace;
             font-size: 0.9rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            border-left: 4px solid #06B6D4; /* Cyan 600 line */
         }
-        /* Estilo para los títulos de sección para anclaje */
+        
+        /* Inline Code */
+        code {
+            background-color: #1E293B;
+            padding: 0.2rem 0.4rem;
+            border-radius: 0.3rem;
+            font-weight: 600;
+            color: #F87171; /* Red 400 for variables */
+        }
+
+        /* Section Title Anchor Fix for Sticky Header */
         .section-title {
-            padding-top: 5rem; /* Espacio para que el menú fijo no cubra el título */
-            margin-top: -5rem;
+            padding-top: 6rem; 
+            margin-top: -6rem;
             display: block;
         }
-        /* Colores de acento */
-        .accent-bg { background-color: #0d9488; } /* Teal 600 */
-        .accent-text { color: #0d9488; } /* Teal 600 */
-        .accent-border { border-color: #0d9488; } /* Teal 600 */
+        
+        /* Table Styling */
+        .quant-table th, .quant-table td {
+            border-bottom: 1px solid #334155; /* Slate 700 */
+        }
     </style>
 </head>
-<body class="text-gray-800">
+<body>
 
-    <!-- Navbar/Table of Contents (Sticky) -->
-    <nav class="sticky top-0 z-50 bg-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex justify-between items-center">
-            <h1 class="text-2xl font-extrabold accent-text">SRC Backtester</h1>
-            <div class="hidden md:flex space-x-4 text-sm font-medium">
-                <a href="#instalacion" class="hover:accent-text transition duration-150">1. Instalación</a>
-                <a href="#flujo" class="hover:accent-text transition duration-150">2. Flujo backtest()</a>
-                <a href="#config" class="hover:accent-text transition duration-150">3. StrategyConfig</a>
-                <a href="#indicadores" class="hover:accent-text transition duration-150">4. Indicadores</a>
-                <a href="#metricas" class="hover:accent-text transition duration-150">5. Métricas</a>
+    <!-- Sticky Navigation Bar (GOAT Style) -->
+    <nav class="sticky top-0 z-50 bg-[#111827] shadow-2xl shadow-cyan-900/50 border-b border-cyan-700/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-white tracking-widest uppercase">
+                SRC<span class="accent-color">.Backtester</span>
+            </h1>
+            <div class="hidden lg:flex space-x-6 text-sm font-medium">
+                <a href="#overview" class="text-slate-300 hover:accent-color transition duration-200">Overview</a>
+                <a href="#config" class="text-slate-300 hover:accent-color transition duration-200">StrategyConfig</a>
+                <a href="#engine" class="text-slate-300 hover:accent-color transition duration-200">Core Engine</a>
+                <a href="#wfa" class="text-slate-300 hover:accent-color transition duration-200">WFA/WFO</a>
+                <a href="#examples" class="text-slate-300 hover:accent-color transition duration-200">Examples</a>
             </div>
-            <!-- Botón de menú móvil (oculto en desktop) -->
-            <button class="md:hidden p-2 rounded-md hover:bg-gray-100 transition duration-150" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
-                <svg class="w-6 h-6 accent-text" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
-        </div>
-        <!-- Menú móvil desplegable -->
-        <div id="mobile-menu" class="hidden md:hidden px-4 pb-3 space-y-2 text-sm">
-            <a href="#instalacion" class="block py-2 text-gray-700 hover:accent-text" onclick="document.getElementById('mobile-menu').classList.add('hidden')">1. Instalación</a>
-            <a href="#flujo" class="block py-2 text-gray-700 hover:accent-text" onclick="document.getElementById('mobile-menu').classList.add('hidden')">2. Flujo backtest()</a>
-            <a href="#config" class="block py-2 text-gray-700 hover:accent-text" onclick="document.getElementById('mobile-menu').classList.add('hidden')">3. StrategyConfig</a>
-            <a href="#indicadores" class="block py-2 text-gray-700 hover:accent-text" onclick="document.getElementById('mobile-menu').classList.add('hidden')">4. Indicadores</a>
-            <a href="#metricas" class="block py-2 text-gray-700 hover:accent-text" onclick="document.getElementById('mobile-menu').classList.add('hidden')">5. Métricas</a>
+            <!-- Mobile Menu Toggle (Simplified for this documentation) -->
         </div>
     </nav>
 
     <!-- Main Content Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
 
-        <!-- Hero Section -->
-        <header class="text-center mb-16 pt-10">
-            <div class="inline-flex accent-bg text-white px-4 py-1 rounded-full text-sm font-semibold mb-3 shadow-md">
-                📚 Librería de Backtesting Cuantitativo en Python
-            </div>
-            <h1 class="text-5xl md:text-6xl font-extrabold text-gray-900 mb-4 tracking-tight">
-                SRC Backtester
+        <!-- 0. TITLE & OVERVIEW SECTION -->
+        <section id="overview" class="mb-20">
+            <span class="section-title" id="overview-anchor"></span>
+            <p class="text-sm font-semibold mb-2 uppercase tracking-widest accent-color">FULL DOCUMENTATION / README CONTENT</p>
+            <h1 class="text-6xl md:text-7xl font-extrabold text-white mb-6 leading-tight">
+                Backtesting Engine for Systematic Trading Strategies
             </h1>
-            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-                Framework rápido, robusto y modular para la construcción y prueba de estrategias de trading algorítmico en Python.
-            </p>
-            <p class="mt-4 text-sm text-gray-500">
-                Autor: Jose Pablo Monsivais Rivera
-            </p>
-        </header>
+            <h2 class="text-3xl font-light text-slate-400 max-w-5xl mb-12">
+                Realistic Backtesting with Stress Testing, Risk Management, and Walk-Forward Optimization (WFO).
+            </h2>
 
-        <!-- Card Section Container -->
-        <div class="space-y-12">
-
-            <!-- 1. Instalación y Dependencias -->
-            <section id="instalacion" class="bg-white p-8 rounded-xl shadow-lg">
-                <span class="section-title" id="instalacion-anchor"></span>
-                <h2 class="text-3xl font-bold mb-6 border-b pb-2 accent-border accent-text">
-                    1. 🚀 Instalación y Dependencias
-                </h2>
-                <p class="mb-4 text-gray-600">
-                    La librería depende de paquetes fundamentales para el análisis cuantitativo en Python. Asegúrate de instalar todas las dependencias requeridas en tu entorno virtual.
-                </p>
-
-                <!-- 1.1. Dependencias Requeridas -->
-                <h3 class="text-xl font-semibold mb-3 accent-text">1.1. Dependencias Requeridas</h3>
-                <div class="code-block">
-<pre><code># Instala los paquetes necesarios, incluyendo las dependencias principales
-pip install pandas numpy yfinance pandas-ta matplotlib</code></pre>
-                </div>
-
-                <!-- 1.2. Interfaz de Línea de Comandos (CLI) -->
-                <h3 class="text-xl font-semibold mt-6 mb-3 accent-text">1.2. Interfaz de Línea de Comandos (CLI)</h3>
-                <p class="mb-3 text-gray-600">
-                    El ejecutable `quant-backtester` te permite correr backtests simples directamente desde la terminal.
-                </p>
-                <h4 class="font-medium text-lg mb-2">Sintaxis CLI:</h4>
-                <div class="code-block">
-<pre><code>quant-backtester &lt;TICKER> &lt;ESTRATEGIA_1> &lt;PARAMETROS_1> [ESTRATEGIA_2] [PARAMETROS_2] ...</code></pre>
-                </div>
-            </section>
-
-            <!-- 2. El Flujo de Ejecución de backtest() -->
-            <section id="flujo" class="bg-white p-8 rounded-xl shadow-lg">
-                <span class="section-title" id="flujo-anchor"></span>
-                <h2 class="text-3xl font-bold mb-6 border-b pb-2 accent-border accent-text">
-                    2. 📖 El Flujo de Ejecución de <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">backtest()</code>
-                </h2>
-                <p class="mb-4 text-gray-600">
-                    La función <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">backtest()</code> es la orquestadora principal. Su flujo garantiza la ejecución de estrategias, el cálculo de métricas y la generación de visualizaciones.
-                </p>
-                <div class="code-block mb-6">
-<pre><code>backtest(ticker, *args, config=None)</code></pre>
-                </div>
-
-                <!-- 2.1. Parámetros de la Función -->
-                <h3 class="text-xl font-semibold mb-3 accent-text">2.1. Parámetros de la Función</h3>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Parámetro</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Requerido</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción Detallada</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">ticker</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">str</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-semibold">Sí</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Símbolo bursátil de Yahoo Finance (ej: 'AAPL', índices, o criptomonedas como 'BTC-USD').</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">*args</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">(str, tuple)</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600 font-semibold">Sí</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Uno o más pares de argumentos: (Nombre de Estrategia: str, Parámetros: tuple). Espera un número par de argumentos.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">config</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">StrategyConfig</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">No</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Objeto opcional para definir la gestión de riesgo (Stop Loss, Take Profit) y el umbral de votación.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- 2.2. Valor de Retorno (pd.DataFrame) -->
-                <h3 class="text-xl font-semibold mt-8 mb-3 accent-text">2.2. Valor de Retorno (<code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">pd.DataFrame</code>)</h3>
-                <p class="mb-4 text-gray-600">
-                    La función retorna un DataFrame de Pandas (impreso en consola) que mapea el rendimiento en el tiempo.
-                </p>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Columna</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Close</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">float</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Precio de cierre del activo en cada período.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Strategy_Signal</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">int</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">La señal cruda (1 para Larga, 0 para Salida/Neutro), antes de aplicar gestión de riesgo.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Position</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">int</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">La posición activa final (1 o 0), señal ajustada por las reglas de TP/SL.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Returns</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">float</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Retorno diario logarítmico del activo (Benchmark).</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Strategy_Returns</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">float</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Retorno diario logarítmico generado por la estrategia (Position * Returns).</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- 2.3. Tipos de Backtesting -->
-                <h3 class="text-xl font-semibold mt-8 mb-3 accent-text">2.3. Tipos de Backtesting</h3>
-
-                <!-- Estrategia Simple -->
-                <div class="bg-gray-50 p-6 rounded-lg mb-6 border-l-4 border-teal-500">
-                    <h4 class="text-lg font-bold mb-2 text-gray-900">Estrategia Simple (Un Indicador)</h4>
-                    <p class="mb-3 text-gray-600">
-                        Se utiliza un solo par de estrategia y sus parámetros.
-                    </p>
-                    <div class="code-block">
-<pre><code># backtest('TICKER', 'INDICADOR', (PARAMETROS_DEL_INDICADOR))
-
-Ejemplo: Estrategia de Cruce de EMA (9 y 21)
-from src_backtester import backtest
-
-# Lógica de Entrada: Se entra y se mantiene Larga (1) si EMA(9) > EMA(21).
-# Lógica de Salida (0): Si EMA(9) cruza por debajo de EMA(21) o si se activa TP/SL.
-results = backtest('AAPL', 'EMA', (9, 21))</code></pre>
-                    </div>
-                </div>
-
-                <!-- Meta-Estrategia -->
-                <div class="bg-gray-50 p-6 rounded-lg border-l-4 border-teal-500">
-                    <h4 class="text-lg font-bold mb-2 text-gray-900">Meta-Estrategia (Combinación de Indicadores)</h4>
-                    <p class="mb-3 text-gray-600">
-                        Cuando se suministran múltiples pares, la librería activa la Lógica de Votación.
-                    </p>
-                    <div class="code-block">
-<pre><code># backtest('TICKER', 
-#           'INDICADOR_1', (PARAMETROS_1), # Voto 1
-#           'INDICADOR_2', (PARAMETROS_2), # Voto 2
-#           'INDICADOR_3', (PARAMETROS_3)  # Voto 3
-# )</code></pre>
-                    </div>
-                    <p class="mt-4 font-semibold text-gray-700">
-                        Lógica de Votación (Por Defecto):
-                    </p>
-                    <p class="text-gray-600">
-                        Si hay $N$ estrategias: la señal final es COMPRA (1) solo si el número de votos a favor (1) es mayor que $N/2$ (es decir, una mayoría simple).
-                    </p>
-                    <h4 class="font-medium text-lg mt-4 mb-2">Ejemplo: Votación de Tendencia (SMA) y Momento (MACD)</h4>
-                    <div class="code-block">
-<pre><code>from src_backtester import backtest
-
-# Total de Votos necesarios por defecto: 2 (de 2)
-results_meta = backtest(
-    'GOOGL',
-    'SMA', (50, 200),          # Voto 1: Confirma Tendencia Larga
-    'MACD', (12, 26, 9)        # Voto 2: Confirma Momento Alcista
-)</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. Gestión de Riesgo y Votación (StrategyConfig) -->
-            <section id="config" class="bg-white p-8 rounded-xl shadow-lg">
-                <span class="section-title" id="config-anchor"></span>
-                <h2 class="text-3xl font-bold mb-6 border-b pb-2 accent-border accent-text">
-                    3. 🛡️ Gestión de Riesgo y Votación (<code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">StrategyConfig</code>)
-                </h2>
-                <p class="mb-4 text-gray-600">
-                    La clase <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">StrategyConfig</code> permite inyectar reglas de salida y modificar la lógica de entrada para aumentar el rigor del backtest.
-                </p>
-
-                <!-- 3.1. Clase StrategyConfig -->
-                <h3 class="text-xl font-semibold mb-3 accent-text">3.1. Clase StrategyConfig</h3>
-                <div class="code-block mb-6">
-<pre><code>from src_backtester import StrategyConfig
-
-config = StrategyConfig(
-    take_profit_ratio=float,
-    stop_loss_ratio=float,
-    min_votes_required=int
-)</code></pre>
-                </div>
-                <h4 class="font-medium text-lg mb-2">Parámetros de Configuración</h4>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Parámetro</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tipo</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Prioridad</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lógica Detallada</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">take_profit_ratio</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">float</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-red-600">Máxima</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Salida Forzosa (TP). Cierra la posición si la ganancia flotante alcanza este umbral (ej: 0.05 para 5%).</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">stop_loss_ratio</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">float</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-red-600">Máxima</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Salida Forzosa (SL). Cierra la posición si la pérdida flotante alcanza este umbral (ej: 0.02 para 2%).</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">min_votes_required</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">int</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-yellow-600">Media</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Regla de Entrada. Anula la mayoría simple. Señal de entrada (1) solo si el número de votos a favor es <span class="font-bold">igual o mayor</span> a este valor.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- 3.2. Precedencia de Salidas -->
-                <h3 class="text-xl font-semibold mt-8 mb-3 accent-text">3.2. Precedencia de Salidas</h3>
-                <ul class="list-disc ml-6 text-gray-600 space-y-2">
-                    <li><span class="font-semibold">Stop Loss (SL) / Take Profit (TP):</span> La salida es inmediata si se alcanza el umbral, anulando cualquier señal de mantenimiento o salida del indicador.</li>
-                    <li><span class="font-semibold">Señal del Indicador (0):</span> Si no se activa TP/SL, la posición se cierra si la señal original del indicador (o la Meta-Estrategia) cambia a 0.</li>
-                </ul>
-
-                <h4 class="font-medium text-lg mt-6 mb-2">Ejemplo con Gestión de Riesgo y Votación Estricta</h4>
-                <div class="code-block">
-<pre><code>from src_backtester import backtest, StrategyConfig
-
-# Configuración: Alto riesgo/recompensa (TP=4%, SL=1%) y entrada estricta (3 de 4 votos)
-risk_config = StrategyConfig(
-    take_profit_ratio=0.04,  
-    stop_loss_ratio=0.01,    
-    min_votes_required=3     
-)
-
-# Ejecutar Meta-Estrategia con 4 votos y TP/SL activos.
-results_risked = backtest(
-    'AMZN',  
-    'EMA', (10, 30),         # Voto 1
-    'RSI', (14, ),           # Voto 2
-    'ADX', (14, ),           # Voto 3
-    'VWAP', (),              # Voto 4
-    config=risk_config
-)</code></pre>
-                </div>
-            </section>
-
-            <!-- 4. Indicadores Soportados y Lógica de Señal -->
-            <section id="indicadores" class="bg-white p-8 rounded-xl shadow-lg">
-                <span class="section-title" id="indicadores-anchor"></span>
-                <h2 class="text-3xl font-bold mb-6 border-b pb-2 accent-border accent-text">
-                    4. ⚙️ Indicadores Soportados y Lógica de Señal
-                </h2>
-                <p class="mb-4 text-gray-600">
-                    La librería soporta todos los indicadores de <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">pandas-ta</code>. La señal binaria (1 o 0) se extrae de forma automática según la naturaleza del indicador.
-                </p>
-
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoría</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Indicadores Típicos</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Parámetros Ejemplo</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lógica de Señal (Larga = 1)</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Cruce de Líneas</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">SMA, EMA, MACD</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">(10, 30) para SMA/EMA</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Línea Rápida cruza y se mantiene por encima de la Línea Lenta.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Osciladores</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">KDJ, Stoch</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">(5, 3, 3) para KDJ</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Línea de señal de Compra (ej. %K) cruza por encima de la línea de Venta (ej. %D).</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Precio vs. Línea</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">VWAP, TEMA, BBANDS</td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">() para VWAP</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">El Precio de Cierre es superior a la línea principal del indicador.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Lógica Específica del MACD -->
-                <div class="mt-8">
-                    <h3 class="text-xl font-semibold mb-3 accent-text">Lógica Específica del MACD</h3>
-                    <ul class="list-disc ml-6 text-gray-600 space-y-1">
-                        <li><span class="font-semibold">Parámetros:</span> (rápido, lento, señal) (ej: (12, 26, 9))</li>
-                        <li><span class="font-semibold">Condición Larga (1):</span> Línea MACD cruza y se mantiene por encima de la Línea de Señal.</li>
-                        <li><span class="font-semibold">Condición Salida (0):</span> Línea MACD cruza por debajo de la Línea de Señal.</li>
+            <div class="grid md:grid-cols-2 gap-12 border-t border-slate-700 pt-8">
+                <div>
+                    <h3 class="text-2xl font-bold accent-color mb-4 flex items-center">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        Core Capabilities
+                    </h3>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-3">
+                        <li>300+ Technical Indicators (<code class="text-green-400">pandas_ta</code> integration).</li>
+                        <li>Meta-Strategy Engine supporting multi-indicator voting.</li>
+                        <li>Realistic Stress Simulation (Transaction Costs and Slippage).</li>
+                        <li>Advanced Risk Management (Trade-level TP/SL).</li>
+                        <li>Walk-Forward Analysis & Optimization with Purge and Embargo.</li>
+                        <li>Professional Quant Metrics (Sharpe, Alpha, Beta, Expectancy, Payoff).</li>
+                        <li>Market Regime Detection (Bull, Bear, Sideways, Volatile).</li>
                     </ul>
                 </div>
-            </section>
+                <div>
+                    <h3 class="text-2xl font-bold accent-color mb-4 flex items-center">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Quick Start Example
+                    </h3>
+                    <p class="mb-4 text-slate-300">
+                        Run a simple single-indicator backtest or combine multiple indicators with a configuration object.
+                    </p>
+                    <div class="code-block">
+<pre><code>from src_backtester import backtest, StrategyConfig
 
-            <!-- 5. Métricas de Salida y Visualización -->
-            <section id="metricas" class="bg-white p-8 rounded-xl shadow-lg">
-                <span class="section-title" id="metricas-anchor"></span>
-                <h2 class="text-3xl font-bold mb-6 border-b pb-2 accent-border accent-text">
-                    5. 📊 Métricas de Salida y Visualización
-                </h2>
-                <p class="mb-4 text-gray-600">
-                    Al finalizar, <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">backtest()</code> imprime un reporte detallado en la consola y genera un gráfico.
-                </p>
+# Single Indicator Backtest (EMA Crossover)
+backtest("AAPL", "EMA", (9, 21))
 
-                <!-- 5.1. Reporte de Métricas Clave (Console Output) -->
-                <h3 class="text-xl font-semibold mb-3 accent-text">5.1. Reporte de Métricas Clave (Console Output)</h3>
-                <p class="mb-4 text-gray-600 text-sm italic">
-                    <span class="font-semibold">Nota:</span> Se asume un factor de anualización de $252$ días de trading y una Tasa Libre de Riesgo del $2\%$.
-                </p>
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 rounded-lg shadow-sm">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Métrica</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Definición Detallada</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Interpretación (Benchmark)</th>
-                            </tr>
-                        </thead>
-                        <tbody class="bg-white divide-y divide-gray-200">
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Retorno Acumulado</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Ganancia/Pérdida total en el período analizado.</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Debe ser consistentemente superior al rendimiento del activo (Buy & Hold).</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Sharpe Ratio (Anualizado)</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Fórmula: (Retorno Promedio Anualizado - Tasa Libre de Riesgo) / Desviación Estándar Anualizada del Retorno</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Mide el exceso de retorno por unidad de riesgo total. Un valor > 1.0 es bueno; > 2.0 es excelente.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Sortino Ratio (Anualizado)</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Mide el exceso de retorno ajustado solo por la volatilidad a la baja (pérdidas).</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Más robusto que Sharpe. Mayor es siempre mejor.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Máximo Drawdown (MDD)</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Mayor pérdida porcentual desde un pico a un valle antes de recuperar el máximo anterior.</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">El indicador de riesgo más crítico. Se busca el valor más bajo posible.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Profit Factor</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Fórmula: Ganancias Brutas Totales / Pérdidas Brutas Totales</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Debe ser > 1.0 para ser rentable. Un PF de 2.0 significa que ganas el doble de lo que pierdes.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Tasa de Acierto</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Porcentaje de operaciones cerradas con ganancia.</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Mide la precisión de las señales.</td>
-                            </tr>
-                            <tr>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">Expectancy</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Fórmula: (% Ganadores * Ganancia Promedio) - (% Perdedores * Pérdida Promedio)</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">Debe ser un valor positivo para asegurar la rentabilidad a largo plazo.</td>
-                            </tr>
-                        </tbody>
-                    </table>
+# Multi-Indicator Meta-Strategy (Requires 1 vote to enter)
+backtest("AAPL",
+    "EMA", (9, 21),
+    "MACD", (12, 26, 9),
+    config = StrategyConfig(min_votes_required=1)
+)</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. StrategyConfig – Risk / Cost / Stress Configuration -->
+        <section id="config" class="mb-20">
+            <span class="section-title" id="config-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-slate-700">
+                1. 🛡️ StrategyConfig: Risk & Stress Management
+            </h2>
+            <p class="text-lg text-slate-400 mb-6">
+                This class is used to configure risk parameters and inject **realism** into the backtest through transaction costs and simulated slippage.
+            </p>
+
+            <h3 class="text-xl font-semibold accent-color mb-4">StrategyConfig Parameters</h3>
+            <div class="overflow-x-auto mb-8">
+                <table class="min-w-full divide-y divide-slate-700 rounded-lg quant-table">
+                    <thead class="bg-slate-800">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider text-slate-400">Parameter</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider text-slate-400">Type</th>
+                            <th class="px-6 py-3 text-left text-sm font-medium uppercase tracking-wider text-slate-400">Purpose / Example</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-slate-900 divide-y divide-slate-700">
+                        <tr class="hover:bg-slate-800 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">take_profit_ratio</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">float or None</td>
+                            <td class="px-6 py-4 text-sm text-slate-400">Percentage gain (e.g., <code class="text-green-400">0.10</code> for 10%) to close the position early (TP).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-800 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">stop_loss_ratio</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">float or None</td>
+                            <td class="px-6 py-4 text-sm text-slate-400">Percentage loss (e.g., <code class="text-green-400">0.05</code> for 5%) to close the position early (SL).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-800 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">min_votes_required</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">int</td>
+                            <td class="px-6 py-4 text-sm text-slate-400">Minimum number of indicators that must agree for the meta-strategy to enter a trade.</td>
+                        </tr>
+                        <tr class="hover:bg-slate-800 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">transaction_cost_pct</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">float</td>
+                            <td class="px-6 py-4 text-sm text-slate-400">Cost per trade (entry and exit) as a percentage (e.g., <code class="text-green-400">0.001</code> for 0.1%).</td>
+                        </tr>
+                        <tr class="hover:bg-slate-800 transition duration-150">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-white">slippage_pct</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-400">float</td>
+                            <td class="px-6 py-4 text-sm text-slate-400">Simulated execution slippage percentage (e.g., <code class="text-green-400">0.0005</code>).</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3 class="text-xl font-semibold accent-color mb-4">Example Configuration</h3>
+            <div class="code-block">
+<pre><code>config = StrategyConfig(
+    take_profit_ratio=0.05,     # 5% Take Profit
+    stop_loss_ratio=0.03,       # 3% Stop Loss
+    min_votes_required=2,       # Requires 2 votes in meta-strategy
+    transaction_cost_pct=0.001, # 10bps Commission
+    slippage_pct=0.0005         # 5bps Slippage
+)</code></pre>
+            </div>
+        </section>
+
+        <!-- 2. Indicators & Meta-Strategy -->
+        <section id="indicators" class="mb-20">
+            <span class="section-title" id="indicators-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-slate-700">
+                2. 💡 Technical Indicators & Meta-Strategy Engine
+            </h2>
+
+            <div class="grid md:grid-cols-2 gap-12">
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Indicator Support</h3>
+                    <p class="text-slate-300 mb-4">
+                        The library includes optimized built-in indicators and automatically loads <span class="font-bold accent-color">300+ indicators</span> dynamically from <code class="text-green-400">pandas_ta</code>.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-1 mb-4">
+                        <li>Built-in: SMA crossover, EMA crossover, MACD crossover.</li>
+                        <li>Generic Rule: Long signal when Close > <span class="italic">indicator_line</span> (for most generic indicators).</li>
+                        <li>Special Rules: MACD uses MACD line crossing above Signal line. KDJ uses %K > %D.</li>
+                    </ul>
+                    <p class="text-sm italic text-slate-500">
+                        Use <code class="text-green-400">indicators.help()</code> to print all available dynamic indicators.
+                    </p>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Meta-Strategy (Voting Logic)</h3>
+                    <p class="text-slate-300 mb-4">
+                        When multiple indicators are passed, the engine switches to a robust voting system.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-1 mb-4">
+                        <li>Each indicator returns a binary signal (0 or 1).</li>
+                        <li>The signals are summed.</li>
+                        <li>If the <span class="font-bold">Total Votes</span> &ge; <code class="text-green-400">min_votes_required</code>, the position is entered.</li>
+                    </ul>
+                    <div class="code-block !p-4">
+<pre><code># Strategy requires at least 2 indicators to agree (min_votes_required=2)
+strategy_specs = [
+    ("EMA", (9, 21)),
+    ("MACD", (12, 26, 9)),
+    ("RSI", (14,))
+]
+# If EMA=1, MACD=1, RSI=0 -> Total Votes = 2 -> Signal is Long.
+# If EMA=1, MACD=0, RSI=0 -> Total Votes = 1 -> Signal is Flat.</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Core Engine, Metrics, and Analytics -->
+        <section id="engine" class="mb-20">
+            <span class="section-title" id="engine-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-slate-700">
+                3. 📊 Core Engine Analytics & Financial Metrics
+            </h2>
+
+            <div class="grid md:grid-cols-3 gap-12">
+                
+                <!-- Financial Metrics -->
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Performance Metrics</h3>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-2">
+                        <li>Returns / Net Returns (After Costs)</li>
+                        <li>Cumulative Returns</li>
+                        <li>CAGR (Compound Annual Growth Rate)</li>
+                        <li>Sharpe Ratio, Sortino Ratio</li>
+                        <li>Calmar Ratio, Ulcer Index</li>
+                        <li>Max Drawdown (MDD)</li>
+                    </ul>
+                </div>
+                
+                <!-- Trade Analytics -->
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Trade Analytics Engine</h3>
+                    <p class="text-slate-300 mb-4">
+                        Provides granular, trade-level statistics.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-2">
+                        <li>Expectancy (P_win * Avg_win + P_loss * Avg_loss)</li>
+                        <li>Payoff Ratio (Avg_win / abs(Avg_loss))</li>
+                        <li>Probability of Win/Loss</li>
+                        <li>Average Trade Duration</li>
+                        <li>Total Trades</li>
+                    </ul>
                 </div>
 
-                <!-- 5.2. Gráfico de Tres Paneles -->
-                <h3 class="text-xl font-semibold mt-8 mb-3 accent-text">5.2. Gráfico de Tres Paneles</h3>
-                <p class="mb-4 text-gray-600">
-                    La visualización generada por <code class="text-sm font-mono text-pink-600 bg-pink-100 rounded-md p-1">matplotlib</code> facilita el análisis cualitativo, dividiendo la información en tres paneles clave. 
-                </p>
-                <ul class="list-disc ml-6 text-gray-600 space-y-3">
-                    <li><span class="font-semibold text-gray-900">Curva de Equity (Panel Superior):</span> Compara el crecimiento del capital de la Estrategia contra el Mercado (Benchmark). La distancia entre ambas curvas es el Alfa generado.</li>
-                    <li><span class="font-semibold text-gray-900">Precio y Señales (Panel Central):</span> Muestra el precio del activo con las líneas del indicador. Puntos de Entrada: Triángulo Verde (▲). Puntos de Salida (SL, TP, o Indicador): Triángulo Rojo (▼).</li>
-                    <li><span class="font-semibold text-gray-900">Drawdown Diario (Panel Inferior):</span> Gráfico de barras que ilustra la pérdida de capital desde el último pico. Los puntos más bajos representan el Máximo Drawdown (MDD).</li>
-                </ul>
-            </section>
-        </div>
+                <!-- Sensitivity -->
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Sensitivity Metrics</h3>
+                    <p class="text-slate-300 mb-4">
+                        Measures the strategy's correlation and risk relative to a market benchmark.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-2">
+                        <li>Correlation (Strategy vs. Market)</li>
+                        <li>Beta (Volatility relative to Benchmark)</li>
+                        <li>Jensen’s Alpha (Excess return adjusted for market risk)</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <h3 class="text-2xl font-semibold accent-color mt-10 mb-4">Market Regime Detection</h3>
+            <p class="text-slate-300 mb-4">
+                The engine classifies periods into regimes based on 120-day rolling cumulative return and volatility, providing context for performance via <code class="text-green-400">regime_metrics</code>.
+            </p>
+            <div class="flex space-x-4">
+                <span class="px-4 py-1 rounded-full bg-green-900 text-green-300 text-sm font-medium">Bullish</span>
+                <span class="px-4 py-1 rounded-full bg-red-900 text-red-300 text-sm font-medium">Bearish</span>
+                <span class="px-4 py-1 rounded-full bg-yellow-900 text-yellow-300 text-sm font-medium">Sideways</span>
+                <span class="px-4 py-1 rounded-full bg-purple-900 text-purple-300 text-sm font-medium">Volatile</span>
+                <span class="px-4 py-1 rounded-full bg-slate-700 text-slate-400 text-sm font-medium">Undefined</span>
+            </div>
+        </section>
+        
+        <!-- 4. Walk-Forward Analysis (WFA) and Optimization (WFO) -->
+        <section id="wfa" class="mb-20 bg-slate-800 p-10 rounded-xl shadow-lg shadow-cyan-900/20 border border-slate-700">
+            <span class="section-title" id="wfa-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-cyan-500">
+                4. 📈 Walk-Forward Analysis (WFA) & Optimization (WFO)
+            </h2>
+            <p class="text-lg text-slate-300 mb-6">
+                The <code class="text-green-400">backtest_walk_forward()</code> function rigorously tests strategy robustness by simulating real-world decision-making across sequential windows.
+            </p>
+            
+            <h3 class="text-2xl font-semibold accent-color mb-4">Key Parameters & Concepts</h3>
+            <ul class="list-disc ml-6 text-slate-300 space-y-3 mb-6">
+                <li>Train Window: In-Sample period used for parameter optimization (WFO) or simple metric collection (WFA).</li>
+                <li>Test Window: Out-of-Sample period where the strategy is evaluated using the best parameters from the *Train Window*. This is the true performance metric.</li>
+                <li>Purge: Removes data points near the test window boundary from the training set to prevent look-ahead bias from trade PnL overlap.</li>
+                <li>Embargo: Imposes a cool-down period after the test window, preventing the immediately successful data from influencing the next train optimization.</li>
+            </ul>
+
+            <div class="grid md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-semibold accent-color mb-4">Mode 1: WFA (Fixed Parameters)</h3>
+                    <p class="text-slate-300 mb-3">
+                        Pass a single <code class="text-green-400">tuple</code> of parameters. The strategy runs with these fixed values across all windows.
+                    </p>
+                    <div class="code-block">
+<pre><code># WFA Example (Fixed EMA 9, 21)
+backtest_walk_forward(
+    "AAPL",
+    "EMA", (9,21), # Fixed Tuple
+    start_date="2018-01-01",
+    train_period_days=500,
+    test_period_days=120
+)</code></pre>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold accent-color mb-4">Mode 2: WFO (Parameter Search)</h3>
+                    <p class="text-slate-300 mb-3">
+                        Pass a <code class="text-green-400">list of tuples</code> (parameter space). The engine finds the best parameter set in each *Train Window* and uses it for the subsequent *Test Window*.
+                    </p>
+                    <div class="code-block">
+<pre><code># WFO Example (Optimizing EMA periods)
+param_space = [(5,15), (9,21), (10,30)]
+
+backtest_walk_forward(
+    "AAPL",
+    "EMA", param_space, # List of Tuples
+    start_date="2018-01-01",
+    train_period_days=500,
+    test_period_days=120
+)</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Main Function & Practical Examples -->
+        <section id="examples" class="mb-20">
+            <span class="section-title" id="examples-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-slate-700">
+                5. 🚀 Main Function & Practical Examples
+            </h2>
+            
+            <h3 class="text-2xl font-semibold accent-color mb-4">backtest() Function Signature</h3>
+            <p class="text-slate-300 mb-6">
+                The main function accepts the ticker, one or more indicator specs (Name, Params), and an optional <code class="text-green-400">StrategyConfig</code> object.
+            </p>
+            <div class="code-block mb-10">
+<pre><code>backtest(
+    ticker: str,
+    *indicators: Tuple[str, tuple],
+    config: Optional[StrategyConfig] = None,
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+) -> DataFrame</code></pre>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-10">
+                
+                <div>
+                    <h4 class="text-xl font-semibold text-white mb-3">Example A: Simple MACD with TP/SL</h4>
+                    <div class="code-block">
+<pre><code>config = StrategyConfig(
+    take_profit_ratio=0.12, 
+    stop_loss_ratio=0.05
+)
+
+backtest("TSLA", "MACD", (12, 26, 9), config=config)</code></pre>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-xl font-semibold text-white mb-3">Example B: Multi-Indicator Meta-Strategy</h4>
+                    <p class="text-slate-400 text-sm mb-2">Requires 2 out of 3 indicators to agree (min_votes_required=2)</p>
+                    <div class="code-block">
+<pre><code>config = StrategyConfig(min_votes_required=2)
+
+backtest(
+    "ETH-USD",
+    "EMA", (9, 21),
+    "RSI", (14,),
+    "MACD", (12, 26, 9),
+    config=config
+)</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Internal Architecture & Plotting -->
+        <section id="architecture" class="mb-20">
+            <span class="section-title" id="architecture-anchor"></span>
+            <h2 class="text-4xl font-bold mb-8 pb-3 border-b border-slate-700">
+                6. ⚙️ Internal Architecture & Plotting
+            </h2>
+
+            <div class="grid md:grid-cols-2 gap-12">
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Architecture Overview</h3>
+                    <p class="text-slate-300 mb-4">
+                        The design prioritizes realism and modularity, avoiding unrealistic vectorized assumptions often found in simple backtesters.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-2">
+                        <li><span class="font-semibold text-white">Data Fetcher:</span> Uses <code class="text-green-400">yfinance</code> to fetch 5 years (default), auto-adjusts prices, and cleans OHLCV data.</li>
+                        <li><span class="font-semibold text-white">INDICATORS Dict:</span> Maps names to internal or dynamic <code class="text-green-400">pandas_ta</code> functions.</li>
+                        <li><span class="font-semibold text-white">Risk Engine:</span> Processes TP/SL logic on a trade-by-trade basis.</li>
+                        <li><span class="font-semibold text-white">Backtester:</span> Handles return calculation, stress simulation, and metric computation.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-2xl font-semibold accent-color mb-4">Built-in Plotting</h3>
+                    <p class="text-slate-300 mb-4">
+                        A detailed plot is automatically generated after every backtest run.
+                    </p>
+                    <ul class="list-disc ml-6 text-slate-300 space-y-2">
+                        <li>Equity Curve: Strategy Net Returns vs. Market Benchmark.</li>
+                        <li>Price Chart: Price, Buy/Sell signals, and plotted indicator lines (e.g., SMA, BBands).</li>
+                        <li>Drawdown: Daily drawdown curve, often shaded by Market Regime.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Footer -->
-    <footer class="bg-gray-800 text-white mt-12 py-6">
+    <footer class="bg-gray-950 text-slate-500 mt-16 py-6 border-t border-cyan-900/50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-sm">
-            &copy; 2025 SRC Backtester | Documentación Técnica
+            &copy; 2025 SRC Backtester | Professional Quant Engine Documentation.
         </div>
     </footer>
 
